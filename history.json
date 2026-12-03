@@ -1,26 +1,6 @@
 {
   "activities": [
     {
-      "average_heartrate": 133,
-      "average_watts": 130,
-      "id": "demo-2026-11-04",
-      "moving_time": 2700,
-      "name": "Fictional indoor endurance ride",
-      "start_date_local": "2026-11-04T08:00:00",
-      "synthetic": true,
-      "type": "VirtualRide"
-    },
-    {
-      "average_heartrate": 137,
-      "average_watts": 170,
-      "id": "demo-2026-11-05",
-      "moving_time": 4500,
-      "name": "Fictional indoor endurance ride",
-      "start_date_local": "2026-11-05T08:00:00",
-      "synthetic": true,
-      "type": "VirtualRide"
-    },
-    {
       "average_heartrate": 134,
       "average_watts": 145,
       "id": "demo-2026-11-07",
@@ -199,21 +179,29 @@
       "start_date_local": "2026-12-01T08:00:00",
       "synthetic": true,
       "type": "VirtualRide"
+    },
+    {
+      "average_heartrate": 133,
+      "average_watts": 130,
+      "id": "demo-2026-12-02",
+      "moving_time": 2700,
+      "name": "Fictional indoor endurance ride",
+      "start_date_local": "2026-12-02T08:00:00",
+      "synthetic": true,
+      "type": "VirtualRide"
+    },
+    {
+      "average_heartrate": 137,
+      "average_watts": 170,
+      "id": "demo-2026-12-03",
+      "moving_time": 4500,
+      "name": "Fictional indoor endurance ride",
+      "start_date_local": "2026-12-03T08:00:00",
+      "synthetic": true,
+      "type": "VirtualRide"
     }
   ],
   "daily": [
-    {
-      "date": "2026-11-04",
-      "duration_minutes": 45,
-      "sleep_hours": 7.7,
-      "synthetic": true
-    },
-    {
-      "date": "2026-11-05",
-      "duration_minutes": 75,
-      "sleep_hours": 7.9,
-      "synthetic": true
-    },
     {
       "date": "2026-11-06",
       "duration_minutes": 0,
@@ -369,10 +357,22 @@
       "duration_minutes": 60,
       "sleep_hours": 7.7,
       "synthetic": true
+    },
+    {
+      "date": "2026-12-02",
+      "duration_minutes": 45,
+      "sleep_hours": 7.9,
+      "synthetic": true
+    },
+    {
+      "date": "2026-12-03",
+      "duration_minutes": 75,
+      "sleep_hours": 7.5,
+      "synthetic": true
     }
   ],
   "metadata": {
-    "last_updated": "2026-12-01T00:00:00Z",
+    "last_updated": "2026-12-03T00:00:00Z",
     "notice": "FICTIONAL DEMO DATA: generated values, no real person or measurements",
     "source": "section-11-demo deterministic generator",
     "synthetic": true,
