@@ -4,6 +4,14 @@ Intervals.icu → GitHub/Local JSON Export
 Exports training data for LLM access.
 Supports both automated GitHub sync and manual local export.
 
+Version 3.178 - Intervals.icu API requests always send the configured API key. A
+  ~/.netrc (or $NETRC) entry for intervals.icu no longer replaces it; requests on the
+  wire are otherwise unchanged and attachment downloads stay anonymous. push.py v0.9
+  gets the same fix.
+
+Version 3.177 - Intervals.icu API requests take their headers from one helper,
+  _intervals_headers(), instead of eight inline copies. The headers sent are unchanged.
+
 Version 3.176 - Interval details answered with "icu_intervals": null (manual entries)
   count as no interval data, not a failed fetch. A failed detail fetch for session
   structure is retried on that block's 1/6/24-hour ladder instead of being settled
@@ -6273,7 +6281,7 @@ class IntervalsSync:
     GITHUB_API_URL = "https://api.github.com"
     FTP_HISTORY_FILE = "ftp_history.json"
     HISTORY_FILE = "history.json"
-    VERSION = "3.176"
+    VERSION = "3.178"
     ROUTE_TERRAIN_VERSION = "3.142"
     ROUTE_RETRY_BACKOFF_SECONDS = 15 * 60
     INTERVALS_FILE = "intervals.json"
@@ -6852,6 +6860,18 @@ class IntervalsSync:
             if os.path.exists(name):
                 os.unlink(name)
 
+    def _intervals_headers(self) -> Dict[str, str]:
+        """Headers for every authenticated Intervals.icu API read.
+
+        v3.177: the only place the Authorization header is built, so an auth change
+        happens here. Returns a new dict per call. Attachment downloads stay anonymous.
+        v3.178: _intervals_request keeps a netrc entry from replacing this header.
+        """
+        return {
+            "Authorization": f"Basic {self.intervals_auth}",
+            "Accept": "application/json"
+        }
+
     def _intervals_request(self, url, **kwargs):
         """One accounted send, including specialised reads and attachments."""
         path = urlsplit(url).path.split("/")
@@ -6860,7 +6880,11 @@ class IntervalsSync:
             # Each hop is anonymous, including when local netrc auth is configured.
             kwargs.pop("headers", None)
             kwargs.pop("cookies", None)
-            kwargs["auth"] = lambda prepared: prepared
+        # v3.178: with no auth given, requests applies a ~/.netrc (or $NETRC) entry
+        # for the host and replaces the Authorization header. This no-op auth turns
+        # that lookup off and changes nothing else: reads send exactly the
+        # _intervals_headers() key and attachments stay anonymous.
+        kwargs["auth"] = lambda prepared: prepared
         if urlsplit(url).hostname != "intervals.icu":
             if not attachment:
                 raise ValueError("unexpected API origin")
@@ -7026,10 +7050,7 @@ class IntervalsSync:
             url = f"{self.INTERVALS_BASE_URL}/athlete/{self.athlete_id}/{endpoint}"
         else:
             url = f"{self.INTERVALS_BASE_URL}/athlete/{self.athlete_id}"
-        headers = {
-            "Authorization": f"Basic {self.intervals_auth}",
-            "Accept": "application/json"
-        }
+        headers = self._intervals_headers()
         if endpoint == "activity-power-curves":
             # Descriptive season data has a strict one-send budget. No redirect
             # or retry may turn its one admission into multiple HTTP requests.
@@ -7083,10 +7104,7 @@ class IntervalsSync:
         if self._messages_consecutive_failures >= self.MESSAGES_FAILURE_BREAK_COUNT:
             return ("unavailable", [])
         url = f"{self.INTERVALS_BASE_URL}/activity/{activity_id}/messages"
-        headers = {
-            "Authorization": f"Basic {self.intervals_auth}",
-            "Accept": "application/json"
-        }
+        headers = self._intervals_headers()
         try:
             response = self._read_with_retry(
                 lambda: self._intervals_request(url, headers=headers,
@@ -7150,10 +7168,7 @@ class IntervalsSync:
         """
         self._last_retry_after_secs = None
         url = f"{self.INTERVALS_BASE_URL}/activity/{activity_id}"
-        headers = {
-            "Authorization": f"Basic {self.intervals_auth}",
-            "Accept": "application/json"
-        }
+        headers = self._intervals_headers()
         try:
             response = self._intervals_request(url, headers=headers, params={"intervals": "true"}, timeout=30)
         except RequestBudgetRefused:
@@ -7275,10 +7290,7 @@ class IntervalsSync:
         Sets _last_retry_after_secs on 429.
         """
         url = f"{self.INTERVALS_BASE_URL}/activity/{activity_id}/streams"
-        headers = {
-            "Authorization": f"Basic {self.intervals_auth}",
-            "Accept": "application/json"
-        }
+        headers = self._intervals_headers()
         try:
             response = self._intervals_request(url, headers=headers, timeout=30)
         except RequestBudgetRefused:
@@ -7334,10 +7346,7 @@ class IntervalsSync:
                                            unexpected response shape
         """
         url = f"{self.INTERVALS_BASE_URL}/activity/{activity_id}/streams.json?types=time,distance,altitude,latlng"
-        headers = {
-            "Authorization": f"Basic {self.intervals_auth}",
-            "Accept": "application/json"
-        }
+        headers = self._intervals_headers()
         try:
             response = self._intervals_request(url, headers=headers, timeout=30)
         except RequestBudgetRefused:
@@ -7384,8 +7393,7 @@ class IntervalsSync:
             return ("transient", "request_budget")
         self._power_curve_fetches_used += 1
         url = f"{self.INTERVALS_BASE_URL}/activity/{activity_id}/power-curve.json"
-        headers = {"Authorization": f"Basic {self.intervals_auth}",
-                   "Accept": "application/json"}
+        headers = self._intervals_headers()
         try:
             response = self._read_with_retry(
                 lambda: self._intervals_request(url, headers=headers,
@@ -7472,8 +7480,7 @@ class IntervalsSync:
             return ("transient", "request_budget")
         self._decoupling_fetches_used += 1
         url = f"{self.INTERVALS_BASE_URL}/activity/{activity_id}/power-vs-hr"
-        headers = {"Authorization": f"Basic {self.intervals_auth}",
-                   "Accept": "application/json"}
+        headers = self._intervals_headers()
         try:
             response = self._read_with_retry(
                 lambda: self._intervals_request(url, headers=headers,
@@ -10387,10 +10394,7 @@ class IntervalsSync:
         Returns (ok, folders, workouts, error). The error dict carries retry_after for
         scheduling; only endpoint/kind/status are ever written to the file.
         """
-        headers = {
-            "Authorization": f"Basic {self.intervals_auth}",
-            "Accept": "application/json"
-        }
+        headers = self._intervals_headers()
         payloads = {}
         for endpoint in ("folders", "workouts"):
             url = f"{self.INTERVALS_BASE_URL}/athlete/{self.athlete_id}/{endpoint}"
